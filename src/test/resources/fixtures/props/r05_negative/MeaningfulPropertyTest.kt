@@ -6,7 +6,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 class MeaningfulPropertyTest {
     @Property
-    fun additionIsCommutative(@ForAll a: Int, @ForAll b: Int) {
+    fun additionIsCommutative(
+        @ForAll a: Int,
+        @ForAll b: Int,
+    ) {
         assertEquals(a + b, b + a)
     }
 }

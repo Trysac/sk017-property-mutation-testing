@@ -12,7 +12,9 @@ class ConstantGeneratorTest {
     fun alwaysOne(): Arbitrary<Int> = Arbitraries.just(1)
 
     @Property
-    fun checksPositive(@ForAll("alwaysOne") n: Int) {
+    fun checksPositive(
+        @ForAll("alwaysOne") n: Int,
+    ) {
         assertTrue(n > 0)
     }
 }

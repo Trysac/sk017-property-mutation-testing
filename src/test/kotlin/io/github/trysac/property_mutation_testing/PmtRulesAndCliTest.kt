@@ -17,55 +17,85 @@ class PmtRulesAndCliTest {
 
     @Test
     fun r01PositiveAndNegativeFixtures() {
-        val pos = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r01_positive").toString(), "--format", "json"))
+        val pos =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r01_positive").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         assertTrue(pos.findings.any { it.ruleId == RuleId.R01 })
 
-        val neg = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r01_negative").toString(), "--format", "json"))
+        val neg =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r01_negative").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_OK, neg.exitCode)
         assertFalse(neg.findings.any { it.ruleId == RuleId.R01 })
     }
 
     @Test
     fun r02PositiveAndNegativeFixtures() {
-        val pos = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r02_positive").toString(), "--format", "md"))
+        val pos =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r02_positive").toString(), "--format", "md"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         assertTrue(pos.findings.any { it.ruleId == RuleId.R02 })
 
-        val neg = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r02_negative").toString(), "--format", "md"))
+        val neg =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r02_negative").toString(), "--format", "md"),
+            )
         assertEquals(PmtCli.EXIT_OK, neg.exitCode)
         assertFalse(neg.findings.any { it.ruleId == RuleId.R02 })
     }
 
     @Test
     fun r03PositiveAndNegativeFixtures() {
-        val pos = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r03_positive").toString(), "--format", "json"))
+        val pos =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r03_positive").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         assertTrue(pos.findings.any { it.ruleId == RuleId.R03 })
 
-        val neg = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r03_negative").toString(), "--format", "json"))
+        val neg =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r03_negative").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_OK, neg.exitCode)
         assertFalse(neg.findings.any { it.ruleId == RuleId.R03 })
     }
 
     @Test
     fun r04PositiveAndNegativeFixtures() {
-        val pos = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r04_positive").toString(), "--format", "json"))
+        val pos =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r04_positive").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         assertTrue(pos.findings.any { it.ruleId == RuleId.R04 })
 
-        val neg = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r04_negative").toString(), "--format", "json"))
+        val neg =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r04_negative").toString(), "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_OK, neg.exitCode)
         assertFalse(neg.findings.any { it.ruleId == RuleId.R04 })
     }
 
     @Test
     fun r05PositiveAndNegativeFixtures() {
-        val pos = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r05_positive").toString(), "--format", "md"))
+        val pos =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r05_positive").toString(), "--format", "md"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         assertTrue(pos.findings.any { it.ruleId == RuleId.R05 })
 
-        val neg = PmtCli.execute(listOf("props", fixturesRoot.resolve("props/r05_negative").toString(), "--format", "md"))
+        val neg =
+            PmtCli.execute(
+                listOf("props", fixturesRoot.resolve("props/r05_negative").toString(), "--format", "md"),
+            )
         assertEquals(PmtCli.EXIT_OK, neg.exitCode)
         assertFalse(neg.findings.any { it.ruleId == RuleId.R05 })
     }
@@ -73,7 +103,10 @@ class PmtRulesAndCliTest {
     @Test
     fun r06ToR10PositiveAndNegativePitReportFixtures() {
         val survivingReport = fixturesRoot.resolve("mutants/pit_surviving.xml").toString()
-        val pos = PmtCli.execute(listOf("mutants", "--report", survivingReport, "--threshold", "70", "--format", "json"))
+        val pos =
+            PmtCli.execute(
+                listOf("mutants", "--report", survivingReport, "--threshold", "70", "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_FINDINGS, pos.exitCode)
         val rulesTriggered = pos.findings.map { it.ruleId }.toSet()
         assertTrue(RuleId.R06 in rulesTriggered)
@@ -92,7 +125,10 @@ class PmtRulesAndCliTest {
     @Test
     fun strykerAndGoMutestingReportsParseCorrectly() {
         val strykerReport = fixturesRoot.resolve("mutants/stryker_valid.json").toString()
-        val strykerRes = PmtCli.execute(listOf("mutants", "--report", strykerReport, "--threshold", "70", "--format", "json"))
+        val strykerRes =
+            PmtCli.execute(
+                listOf("mutants", "--report", strykerReport, "--threshold", "70", "--format", "json"),
+            )
         assertEquals(PmtCli.EXIT_OK, strykerRes.exitCode)
         assertTrue(strykerRes.output.contains("\"scorePercent\": 100"))
 
@@ -114,7 +150,10 @@ class PmtRulesAndCliTest {
         assertEquals(PmtCli.EXIT_USAGE, PmtCli.execute(listOf("props", "nonexistent_dir_xyz")).exitCode)
         assertEquals(PmtCli.EXIT_USAGE, PmtCli.execute(listOf("config", "--tool", "invalid_tool")).exitCode)
         assertEquals(PmtCli.EXIT_USAGE, PmtCli.execute(listOf("config", "--tool", "pit", "--format", "xml")).exitCode)
-        assertEquals(PmtCli.EXIT_USAGE, PmtCli.execute(listOf("mutants", "--report", corruptReport, "--threshold", "200")).exitCode)
+        assertEquals(
+            PmtCli.EXIT_USAGE,
+            PmtCli.execute(listOf("mutants", "--report", corruptReport, "--threshold", "200")).exitCode,
+        )
     }
 
     @Test
@@ -133,7 +172,9 @@ class PmtRulesAndCliTest {
     }
 
     @Test
-    fun outputIsByteIdenticalAcrossRuns(@TempDir tempDir: Path) {
+    fun outputIsByteIdenticalAcrossRuns(
+        @TempDir tempDir: Path,
+    ) {
         val goFile = tempDir.resolve("codec.go")
         Files.writeString(
             goFile,
@@ -150,13 +191,14 @@ class PmtRulesAndCliTest {
         assertEquals(run1.exitCode, run2.exitCode)
         assertEquals(run1.output, run2.output)
 
-        val mutArgs = listOf(
-            "mutants",
-            "--report",
-            fixturesRoot.resolve("mutants/pit_surviving.xml").toString(),
-            "--format",
-            "json",
-        )
+        val mutArgs =
+            listOf(
+                "mutants",
+                "--report",
+                fixturesRoot.resolve("mutants/pit_surviving.xml").toString(),
+                "--format",
+                "json",
+            )
         val mutRun1 = PmtCli.execute(mutArgs)
         val mutRun2 = PmtCli.execute(mutArgs)
         assertEquals(mutRun1.output, mutRun2.output)

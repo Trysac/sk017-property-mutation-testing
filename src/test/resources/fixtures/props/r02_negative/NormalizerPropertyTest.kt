@@ -8,7 +8,9 @@ class NormalizerPropertyTest {
     fun normalize(raw: String): String = raw.trim().lowercase()
 
     @Property
-    fun normalizeIsIdempotent(@ForAll s: String) {
+    fun normalizeIsIdempotent(
+        @ForAll s: String,
+    ) {
         assertEquals(normalize(s), normalize(normalize(s)))
     }
 }

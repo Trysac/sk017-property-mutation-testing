@@ -18,11 +18,12 @@ public object ConfigGenerator {
         if (threshold !in MIN_THRESHOLD..MAX_THRESHOLD) {
             throw UsageException("INVALID_THRESHOLD", "Threshold must be between 0 and 100, got: $threshold")
         }
-        val snippet = when (tool) {
-            MutationTool.PIT -> pitSnippet(threshold)
-            MutationTool.STRYKER -> strykerSnippet(threshold)
-            MutationTool.GO_MUTESTING -> goMutestingSnippet(threshold)
-        }
+        val snippet =
+            when (tool) {
+                MutationTool.PIT -> pitSnippet(threshold)
+                MutationTool.STRYKER -> strykerSnippet(threshold)
+                MutationTool.GO_MUTESTING -> goMutestingSnippet(threshold)
+            }
         return ToolConfigResult(
             tool = tool,
             fileName = tool.configFileName,

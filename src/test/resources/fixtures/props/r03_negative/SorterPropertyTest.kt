@@ -9,7 +9,9 @@ class SorterPropertyTest {
     fun sortNumbers(items: List<Int>): List<Int> = items.sorted()
 
     @Property
-    fun sortOrdersAndPreservesPermutation(@ForAll items: List<Int>) {
+    fun sortOrdersAndPreservesPermutation(
+        @ForAll items: List<Int>,
+    ) {
         val result = sortNumbers(items)
         assertEquals(items.size, result.size)
         assertTrue(result.zipWithNext().all { (a, b) -> a <= b })

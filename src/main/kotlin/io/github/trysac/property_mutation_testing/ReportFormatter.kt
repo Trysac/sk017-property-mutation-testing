@@ -26,7 +26,7 @@ public object ReportFormatter {
         format: OutputFormat,
     ): String =
         when (format) {
-            OutputFormat.JSON ->
+            OutputFormat.JSON -> {
                 buildString {
                     append("{\n")
                     append("  \"command\": \"config\",\n")
@@ -36,7 +36,9 @@ public object ReportFormatter {
                     append("  \"snippet\": \"${escapeJson(config.snippet)}\"\n")
                     append("}")
                 }
-            OutputFormat.MARKDOWN ->
+            }
+
+            OutputFormat.MARKDOWN -> {
                 buildString {
                     append("# Mutation Tool Configuration: ${config.tool.cliName}\n\n")
                     append("- **Ecosystem**: `${config.tool.ecosystem}`\n")
@@ -45,6 +47,7 @@ public object ReportFormatter {
                     append(config.snippet)
                     append("\n```")
                 }
+            }
         }
 
     /**
@@ -91,7 +94,9 @@ public object ReportFormatter {
                 append("| Rule | Severity | Location | Symbol | Message |\n")
                 append("| --- | --- | --- | --- | --- |\n")
                 findings.forEach { f ->
-                    append("| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n")
+                    append(
+                        "| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n",
+                    )
                 }
             }
         }.trimEnd()
@@ -139,7 +144,9 @@ public object ReportFormatter {
                 append("| Rule | Severity | Location | Symbol | Message |\n")
                 append("| --- | --- | --- | --- | --- |\n")
                 sorted.forEach { f ->
-                    append("| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n")
+                    append(
+                        "| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n",
+                    )
                 }
             }
         }.trimEnd()

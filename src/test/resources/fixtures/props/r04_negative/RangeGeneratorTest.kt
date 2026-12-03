@@ -12,7 +12,9 @@ class RangeGeneratorTest {
     fun positiveInts(): Arbitrary<Int> = Arbitraries.integers().between(1, 1000)
 
     @Property
-    fun checksPositive(@ForAll("positiveInts") n: Int) {
+    fun checksPositive(
+        @ForAll("positiveInts") n: Int,
+    ) {
         assertTrue(n > 0)
     }
 }

@@ -10,7 +10,9 @@ class CodecWithRoundtripTest {
     fun decode(encoded: String): String = encoded.reversed()
 
     @Property
-    fun roundtripEncodeDecode(@ForAll s: String) {
+    fun roundtripEncodeDecode(
+        @ForAll s: String,
+    ) {
         assertEquals(s, decode(encode(s)))
     }
 }

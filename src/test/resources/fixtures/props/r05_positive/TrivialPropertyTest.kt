@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 
 class TrivialPropertyTest {
     @Property
-    fun tautology(@ForAll x: Int) {
+    fun tautology(
+        @ForAll x: Int,
+    ) {
         assertTrue(true)
     }
 }

@@ -43,16 +43,29 @@ public object PmtCli {
             throw UsageException("MISSING_COMMAND", "Usage: pmt <props|config|mutants> [options]")
         }
         return when (val cmd = cleaned.first()) {
-            "props" -> runProps(cleaned.drop(1))
-            "config" -> runConfig(cleaned.drop(1))
-            "mutants" -> runMutants(cleaned.drop(1))
-            "--help", "-h", "help" ->
+            "props" -> {
+                runProps(cleaned.drop(1))
+            }
+
+            "config" -> {
+                runConfig(cleaned.drop(1))
+            }
+
+            "mutants" -> {
+                runMutants(cleaned.drop(1))
+            }
+
+            "--help", "-h", "help" -> {
                 CliExecutionResult(
                     exitCode = EXIT_OK,
                     output = helpText(),
                     findings = emptyList(),
                 )
-            else -> throw UsageException("UNKNOWN_COMMAND", "Unknown subcommand: $cmd")
+            }
+
+            else -> {
+                throw UsageException("UNKNOWN_COMMAND", "Unknown subcommand: $cmd")
+            }
         }
     }
 
@@ -68,11 +81,13 @@ public object PmtCli {
                     val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --lang")
                     lang = SourceLanguage.fromCli(value)
                 }
+
                 "--format" -> {
                     idx++
                     val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --format")
                     format = OutputFormat.fromCli(value)
                 }
+
                 else -> {
                     if (token.startsWith("-")) {
                         throw UsageException("UNKNOWN_FLAG", "Unknown flag for props: $token")
@@ -85,7 +100,12 @@ public object PmtCli {
             }
             idx++
         }
-        val resolved = targetPath ?: throw UsageException("MISSING_SRC", "Usage: pmt props <src> [--lang kotlin|java|go|csharp] [--format json|md]")
+        val resolved =
+            targetPath
+                ?: throw UsageException(
+                    "MISSING_SRC",
+                    "Usage: pmt props <src> [--lang kotlin|java|go|csharp] [--format json|md]",
+                )
         val findings = PropsAnalyzer.analyze(Paths.get(resolved), lang)
         val rendered = ReportFormatter.formatProps(findings, format)
         val code = if (findings.isEmpty()) EXIT_OK else EXIT_FINDINGS
@@ -104,21 +124,34 @@ public object PmtCli {
                     val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --tool")
                     tool = MutationTool.fromCli(value)
                 }
+
                 "--threshold" -> {
                     idx++
-                    val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --threshold")
-                    threshold = value.toIntOrNull() ?: throw UsageException("INVALID_THRESHOLD", "Invalid integer threshold: $value")
+                    val value =
+                        args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --threshold")
+                    threshold =
+                        value.toIntOrNull()
+                            ?: throw UsageException("INVALID_THRESHOLD", "Invalid integer threshold: $value")
                 }
+
                 "--format" -> {
                     idx++
                     val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --format")
                     format = OutputFormat.fromCli(value)
                 }
-                else -> throw UsageException("UNKNOWN_FLAG", "Unknown option for config: $token")
+
+                else -> {
+                    throw UsageException("UNKNOWN_FLAG", "Unknown option for config: $token")
+                }
             }
             idx++
         }
-        val resolvedTool = tool ?: throw UsageException("MISSING_TOOL", "Usage: pmt config --tool pit|stryker|go-mutesting [--format json|md]")
+        val resolvedTool =
+            tool
+                ?: throw UsageException(
+                    "MISSING_TOOL",
+                    "Usage: pmt config --tool pit|stryker|go-mutesting [--format json|md]",
+                )
         val result = ConfigGenerator.generate(resolvedTool, threshold)
         val rendered = ReportFormatter.formatConfig(result, format)
         return CliExecutionResult(EXIT_OK, rendered, emptyList())
@@ -133,23 +166,37 @@ public object PmtCli {
             when (val token = args[idx]) {
                 "--report" -> {
                     idx++
-                    reportFile = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --report")
+                    reportFile =
+                        args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --report")
                 }
+
                 "--threshold" -> {
                     idx++
-                    val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --threshold")
-                    threshold = value.toIntOrNull() ?: throw UsageException("INVALID_THRESHOLD", "Invalid integer threshold: $value")
+                    val value =
+                        args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --threshold")
+                    threshold =
+                        value.toIntOrNull()
+                            ?: throw UsageException("INVALID_THRESHOLD", "Invalid integer threshold: $value")
                 }
+
                 "--format" -> {
                     idx++
                     val value = args.getOrNull(idx) ?: throw UsageException("MISSING_ARG", "Missing value for --format")
                     format = OutputFormat.fromCli(value)
                 }
-                else -> throw UsageException("UNKNOWN_FLAG", "Unknown option for mutants: $token")
+
+                else -> {
+                    throw UsageException("UNKNOWN_FLAG", "Unknown option for mutants: $token")
+                }
             }
             idx++
         }
-        val resolvedReport = reportFile ?: throw UsageException("MISSING_REPORT", "Usage: pmt mutants --report <file> [--threshold 70] [--format json|md]")
+        val resolvedReport =
+            reportFile
+                ?: throw UsageException(
+                    "MISSING_REPORT",
+                    "Usage: pmt mutants --report <file> [--threshold 70] [--format json|md]",
+                )
         val result = MutantsAnalyzer.analyzeReport(Paths.get(resolvedReport), threshold)
         val rendered = ReportFormatter.formatMutants(result, format)
         val code = if (result.findings.isEmpty()) EXIT_OK else EXIT_FINDINGS

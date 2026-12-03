@@ -32,14 +32,15 @@ class PmtPropertiesTest {
         @ForAll @IntRange(min = 1, max = 10) survived: Int,
         @ForAll @IntRange(min = 0, max = 100) threshold: Int,
     ) {
-        val lines = buildString {
-            repeat(killed) {
-                append("PASS \"arithmetic/base\" with checksum a1b2 in pkg/a.go:${it + 1} (fn)\n")
+        val lines =
+            buildString {
+                repeat(killed) {
+                    append("PASS \"arithmetic/base\" with checksum a1b2 in pkg/a.go:${it + 1} (fn)\n")
+                }
+                repeat(survived) {
+                    append("FAIL \"branch/condition\" with checksum c3d4 in pkg/a.go:${it + 20} (fn)\n")
+                }
             }
-            repeat(survived) {
-                append("FAIL \"branch/condition\" with checksum c3d4 in pkg/a.go:${it + 20} (fn)\n")
-            }
-        }
         val res = MutantsAnalyzer.analyzeContent(lines, "go.txt", threshold)
         val expectedScore = (killed * 100) / (killed + survived)
         assertEquals(expectedScore, res.scorePercent)
