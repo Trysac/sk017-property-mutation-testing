@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations>
+    <mutation detected="false" status="SURVIVED" numberOfTestsRun="3">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>isEligible</mutatedMethod>
+        <methodDescription>(I)Z</methodDescription>
+        <lineNumber>14</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator</mutator>
+        <description>changed conditional boundary</description>
+    </mutation>
+    <mutation detected="false" status="SURVIVED" numberOfTestsRun="2">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>computeRate</mutatedMethod>
+        <methodDescription>(I)I</methodDescription>
+        <lineNumber>22</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator</mutator>
+        <description>replaced int return with 0</description>
+    </mutation>
+    <mutation detected="false" status="NO_COVERAGE" numberOfTestsRun="0">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>legacyFallback</mutatedMethod>
+        <methodDescription>(I)I</methodDescription>
+        <lineNumber>35</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer addition with subtraction</description>
+    </mutation>
+    <mutation detected="false" status="SURVIVED" numberOfTestsRun="1">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>hashCode</mutatedMethod>
+        <methodDescription>()I</methodDescription>
+        <lineNumber>48</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>equivalent hashCode cache seed mutation</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="4">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>applyDiscount</mutatedMethod>
+        <methodDescription>(II)I</methodDescription>
+        <lineNumber>10</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer subtraction with addition</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="4">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>applyDiscount</mutatedMethod>
+        <methodDescription>(II)I</methodDescription>
+        <lineNumber>11</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer multiplication with division</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="4">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>applyDiscount</mutatedMethod>
+        <methodDescription>(II)I</methodDescription>
+        <lineNumber>12</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer division with multiplication</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="4">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>applyDiscount</mutatedMethod>
+        <methodDescription>(II)I</methodDescription>
+        <lineNumber>13</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer addition with subtraction</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="4">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>applyDiscount</mutatedMethod>
+        <methodDescription>(II)I</methodDescription>
+        <lineNumber>15</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer subtraction with addition</description>
+    </mutation>
+    <mutation detected="false" status="SURVIVED" numberOfTestsRun="2">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>clamp</mutatedMethod>
+        <methodDescription>(I)I</methodDescription>
+        <lineNumber>52</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer addition with subtraction</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="3">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>clamp</mutatedMethod>
+        <methodDescription>(I)I</methodDescription>
+        <lineNumber>53</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+        <description>Replaced integer subtraction with addition</description>
+    </mutation>
+</mutations>

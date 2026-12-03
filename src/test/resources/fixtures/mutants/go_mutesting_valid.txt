@@ -1,0 +1,3 @@
+PASS "branch/condition" with checksum a1b2c3d4 in pkg/calc/calc.go:12 (boundCheck)
+PASS "arithmetic/base" with checksum e5f60718 in pkg/calc/calc.go:19 (addValues)
+FAIL "branch/condition" with checksum 99887766 in pkg/calc/calc.go:27 (limitBoundary)
