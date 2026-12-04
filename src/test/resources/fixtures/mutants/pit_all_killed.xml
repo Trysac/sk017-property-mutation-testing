@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="3">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>isEligible</mutatedMethod>
+        <methodDescription>(I)Z</methodDescription>
+        <lineNumber>14</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator</mutator>
+        <description>changed conditional boundary</description>
+    </mutation>
+    <mutation detected="true" status="KILLED" numberOfTestsRun="2">
+        <sourceFile>DiscountCalculator.kt</sourceFile>
+        <mutatedClass>example.DiscountCalculator</mutatedClass>
+        <mutatedMethod>computeRate</mutatedMethod>
+        <methodDescription>(I)I</methodDescription>
+        <lineNumber>22</lineNumber>
+        <mutator>org.pitest.mutationtest.engine.gregor.mutators.returns.PrimitiveReturnsMutator</mutator>
+        <description>replaced int return with 0</description>
+    </mutation>
+</mutations>

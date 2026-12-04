@@ -1,26 +1,10 @@
-# Security notes
+# Security Policy & Threat Model
 
-## Threat model
+## Threat Model
 
-`io.github.trysac:property-mutation-testing` is a pure library without I/O. The main risks are:
+`property-mutation-testing` processes untrusted source files and mutation testing reports (XML, JSON, text). Key threats and mitigations:
 
-- **Supply chain**: a compromised dependency, Gradle plugin or CI action. Mitigation: standard
-  library only, every plugin and dependency pinned to an exact version in `build.gradle.kts`,
-  every resolved configuration locked in `gradle.lockfile`, the Gradle distribution pinned by its
-  SHA-256, OSV-Scanner over the locked library dependencies and over the whole lockfile in the
-  gates, Dependabot weekly updates, actions pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS verification.
-  Mitigation: detekt and the Kotlin compiler with warnings as errors, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `ObjectInputStream`;
-  never start a shell with untrusted data.
-
-## Publishing
-
-Releases are git tags; publishing to Maven Central needs a namespace account and a signing key,
-which are never stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+1. **Arbitrary Code Execution**: The CLI never compiles or executes analysed source code and never invokes PIT, Stryker.NET, or go-mutesting.
+2. **Denial of Service via Large Inputs**: `PropsAnalyzer` enforces a 1 MiB file cap, depth limit of 16, and 500-file maximum; `MutantsAnalyzer` enforces a 2 MiB report size cap.
+3. **XML External Entity (XXE) Attacks**: PIT XML reports are parsed with bounded regular expressions over element tags rather than an external entity-resolving XML parser, preventing XXE and SSRF completely.
+4. **Data Exfiltration**: Neither the Kotlin CLI nor the POSIX shell/awk scripts perform network access or read environment variables.

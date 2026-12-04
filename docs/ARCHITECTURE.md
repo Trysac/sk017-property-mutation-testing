@@ -1,30 +1,17 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`io.github.trysac:property-mutation-testing` is a small, dependency-free Kotlin library: Guide property-based testing (jqwik, rapid, FsCheck) and mutation testing (PIT, Stryker.NET, go-mutesting): derive properties, configure tools and triage surviving mutants
+`property-mutation-testing` (`io.github.trysac.property_mutation_testing`) is organized into five pure, deterministic modules with zero external runtime dependencies:
 
-## Shape
+1. `Models.kt`: Immutable domain models (`Finding`, `RuleId`, `MutantRecord`, `MutationAnalysisResult`, `ToolConfigResult`, `CliExecutionResult`) and typed enums.
+2. `PropsAnalyzer.kt`: Static source and test analyzer implementing rules `SK017-R01` through `SK017-R05` across Kotlin, Java, Go, and C#.
+3. `ConfigGenerator.kt`: Deterministic configuration template generator for `PIT`, `Stryker.NET`, and `go-mutesting`.
+4. `MutantsAnalyzer.kt`: Offline parser for PIT XML, Stryker.NET JSON, and go-mutesting text reports implementing rules `SK017-R06` through `SK017-R10`.
+5. `ReportFormatter.kt` & `PmtCli.kt`: Deterministic Markdown and JSON rendering and argument dispatcher returning structured exit codes (`0`, `1`, `2`).
 
-```text
-caller code --> package io.github.trysac.property_mutation_testing (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
+## Safety and Determinism Boundaries
 
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Input files are capped (`MAX_FILE_BYTES = 1 MiB` for sources, `MAX_REPORT_BYTES = 2 MiB` for mutation reports, `MAX_DIRECTORY_DEPTH = 16`, `MAX_FILES_ANALYZED = 500`).
+- No external processes, mutation tools, network requests, or environment variable reads are ever performed.
+- Findings implement `Comparable<Finding>` sorted by `(ruleId, file, line, symbol, message)` to guarantee byte-identical output across runs.

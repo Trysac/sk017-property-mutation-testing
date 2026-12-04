@@ -1,48 +1,53 @@
 # property-mutation-testing
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk017-property-mutation-testing/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk017-property-mutation-testing/actions/workflows/ci.yml)
-
-Guide property-based testing (jqwik, rapid, FsCheck) and mutation testing (PIT, Stryker.NET, go-mutesting): derive properties, configure tools and triage surviving mutants
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Deterministic CLI and agent skill to guide property-based testing (`jqwik`, `rapid`, `FsCheck`) and mutation testing (`PIT`, `Stryker.NET`, `go-mutesting`): derive candidate properties, generate tool configurations, and triage surviving mutants.
 
 ## Install
 
-Maven coordinates `io.github.trysac:property-mutation-testing`. Until it is published to Maven Central, build
-it from a release tag through JitPack (`https://jitpack.io`), then
-declare in `build.gradle.kts`:
+Require JDK 21+. Build and check the library and CLI with the Gradle wrapper:
 
-```kotlin
-dependencies {
-    implementation("io.github.trysac:property-mutation-testing:0.1.0")
-}
+```bash
+./gradlew check
 ```
 
-Requires Java 21 or newer. No dependencies outside the Kotlin standard library.
+To use the zero-build Lite skill directly, copy `skill/property-mutation-testing/` into your agent skills directory.
 
 ## Usage
 
+Scan source files for missing property tests (`SK017-R01`..`R05`), generate mutation tool configuration, or triage a mutation report (`SK017-R06`..`R10`):
+
 ```kotlin
-import io.github.trysac.property_mutation_testing.Text
+import io.github.trysac.property_mutation_testing.PmtCli
 
-// normalize trims surrounding whitespace and lower-cases the text.
-val name = Text.normalize("  Hello World ") // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   ") // throws BlankInputException ("input is blank")
+val res = PmtCli.execute(
+    listOf("mutants", "--report", "pit_surviving.xml", "--threshold", "70", "--format", "md"),
+)
+println("exit=${res.exitCode}\n${res.output}")
 ```
 
-## Documentation
+Example output:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```text
+exit=1
+# Mutation Triage Report
 
-## License
+- **Tool**: `pit`
+- **Score**: 54% (threshold: 70%)
+- **Mutants**: 11 total, 6 killed, 4 survived, 1 uncovered
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+| Rule | Severity | Location | Symbol | Message |
+| --- | --- | --- | --- | --- |
+| SK017-R06 | warning | DiscountCalculator.kt:14 | `isEligible` | Surviving conditional boundary mutant 'ConditionalsBoundaryMutator' in 'isEligible'. |
+| SK017-R07 | warning | DiscountCalculator.kt:22 | `computeRate` | Surviving return value mutant 'PrimitiveReturnsMutator' in 'computeRate'. |
+| SK017-R08 | warning | DiscountCalculator.kt:35 | `legacyFallback` | Mutant 'MathMutator' in 'legacyFallback' has no test coverage. |
+| SK017-R09 | error | pit_surviving.xml:1 | `mutationScore` | Mutation score 54% (6/11) is below threshold 70%. |
+| SK017-R10 | warning | DiscountCalculator.kt:48 | `hashCode` | Candidate equivalent mutant 'MathMutator' in 'hashCode' (equivalent hashCode cache seed mutation): review and document, never discard silently. |
+```
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No findings; all checks and mutation score thresholds passed |
+| `1` | Findings detected (missing properties, property test smells, surviving mutants, or score below `--threshold`) |
+| `2` | Usage error (unknown flag, missing file, or corrupt mutation report) |
