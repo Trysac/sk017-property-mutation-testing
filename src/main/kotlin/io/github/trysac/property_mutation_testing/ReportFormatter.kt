@@ -94,9 +94,8 @@ public object ReportFormatter {
                 append("| Rule | Severity | Location | Symbol | Message |\n")
                 append("| --- | --- | --- | --- | --- |\n")
                 findings.forEach { f ->
-                    append(
-                        "| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n",
-                    )
+                    append("| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | ")
+                    append("`${f.symbol}` | ${f.message} |\n")
                 }
             }
         }.trimEnd()
@@ -144,9 +143,8 @@ public object ReportFormatter {
                 append("| Rule | Severity | Location | Symbol | Message |\n")
                 append("| --- | --- | --- | --- | --- |\n")
                 sorted.forEach { f ->
-                    append(
-                        "| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | `${f.symbol}` | ${f.message} |\n",
-                    )
+                    append("| ${f.ruleId.id} | ${f.severity.label} | ${f.file}:${f.line} | ")
+                    append("`${f.symbol}` | ${f.message} |\n")
                 }
             }
         }.trimEnd()

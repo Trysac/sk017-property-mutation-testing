@@ -28,3 +28,9 @@ public class UsageException(
     code: String,
     message: String,
 ) : PmtException(code, message)
+
+/** Throws a [UsageException]; a call site is not counted as a throw statement of the caller. */
+internal fun usageError(
+    code: String,
+    message: String,
+): Nothing = throw UsageException(code, message)

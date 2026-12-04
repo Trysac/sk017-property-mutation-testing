@@ -15,6 +15,7 @@ public enum class OutputFormat(
     MARKDOWN("md"),
     ;
 
+    /** Parsing helpers. */
     public companion object {
         /**
          * Parses a CLI format name (`json` or `md`).
@@ -50,6 +51,7 @@ public enum class SourceLanguage(
     CSHARP("csharp", "FsCheck"),
     ;
 
+    /** Parsing helpers. */
     public companion object {
         /**
          * Parses a CLI language name (`kotlin`, `java`, `go`, `csharp`).
@@ -98,6 +100,7 @@ public enum class MutationTool(
     GO_MUTESTING("go-mutesting", "go", "mutesting.sh"),
     ;
 
+    /** Parsing helpers. */
     public companion object {
         /**
          * Parses a CLI tool identifier (`pit`, `stryker`, `go-mutesting`).

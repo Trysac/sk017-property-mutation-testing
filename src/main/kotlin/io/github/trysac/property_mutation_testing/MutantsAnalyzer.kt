@@ -16,26 +16,7 @@ public object MutantsAnalyzer {
     private const val MIN_THRESHOLD: Int = 0
     private const val MAX_THRESHOLD: Int = 100
     private const val PERCENT_SCALE: Int = 100
-
-    private val pitMutationBlockRegex = Regex("""<mutation\b([^>]*)>(.*?)</mutation>""", setOf(RegexOption.DOT_MATCHES_ALL))
-    private val xmlAttrRegex = Regex("""(\w+)\s*=\s*"([^"]*)"""")
-
-    private val strykerFileBlockRegex = Regex(
-        """"([^"]+\.(?:cs|fs|vb))"\s*:\s*\{.*?"mutants"\s*:\s*\[(.*?)\]\s*\}""",
-        setOf(RegexOption.DOT_MATCHES_ALL),
-    )
-    private val strykerMutantObjectRegex = Regex(
-        """\{[^{}]*"mutatorName"\s*:\s*"([^"]+)"[^{}]*\}""",
-        setOf(RegexOption.DOT_MATCHES_ALL),
-    )
-    private val strykerStatusRegex = Regex(""""status"\s*:\s*"([^"]+)"""")
-    private val strykerLineRegex = Regex(""""line"\s*:\s*(\d+)""")
-    private val strykerReplacementRegex = Regex(""""replacement"\s*:\s*"([^"]*)"""")
-    private val strykerDescriptionRegex = Regex(""""description"\s*:\s*"([^"]*)"""")
-
-    private val goMutestingLineRegex = Regex(
-        """^(PASS|FAIL|SKIP)\s+"([^"]+)"\s+with\s+checksum\s+[A-Fa-f0-9]+\s+in\s+([^:\s]+):(\d+)\s*(?:\(([^)]+)\))?""",
-    )
+    private val BOUNDARY_MARKERS = listOf("boundary", "equality operator", "branch/condition")
 
     /**
      * Reads and analyzes a mutation report at [reportPath] against [threshold].
@@ -46,15 +27,12 @@ public object MutantsAnalyzer {
         reportPath: Path,
         threshold: Int = ConfigGenerator.DEFAULT_THRESHOLD,
     ): MutationAnalysisResult {
-        if (threshold !in MIN_THRESHOLD..MAX_THRESHOLD) {
-            throw UsageException("INVALID_THRESHOLD", "Threshold must be between 0 and 100, got: $threshold")
-        }
+        requireThreshold(threshold)
         if (!Files.exists(reportPath) || !Files.isRegularFile(reportPath)) {
-            throw UsageException("REPORT_NOT_FOUND", "Mutation report not found: $reportPath")
+            usageError("REPORT_NOT_FOUND", "Mutation report not found: $reportPath")
         }
-        val size = Files.size(reportPath)
-        if (size > MAX_REPORT_BYTES) {
-            throw UsageException("REPORT_TOO_LARGE", "Mutation report exceeds $MAX_REPORT_BYTES bytes: ${reportPath.name}")
+        if (Files.size(reportPath) > MAX_REPORT_BYTES) {
+            usageError("REPORT_TOO_LARGE", "Mutation report exceeds $MAX_REPORT_BYTES bytes: ${reportPath.name}")
         }
         val content = reportPath.readText().replace("\r\n", "\n")
         return analyzeContent(content, reportPath.name, threshold)
@@ -70,150 +48,24 @@ public object MutantsAnalyzer {
         reportName: String = "report",
         threshold: Int = ConfigGenerator.DEFAULT_THRESHOLD,
     ): MutationAnalysisResult {
-        if (threshold !in MIN_THRESHOLD..MAX_THRESHOLD) {
-            throw UsageException("INVALID_THRESHOLD", "Threshold must be between 0 and 100, got: $threshold")
-        }
+        requireThreshold(threshold)
         val trimmed = content.trim()
         if (trimmed.isEmpty()) {
-            throw UsageException("EMPTY_REPORT", "Mutation report is empty: $reportName")
+            usageError("EMPTY_REPORT", "Mutation report is empty: $reportName")
         }
-        val (tool, records) = when {
-            trimmed.startsWith("<") -> MutationTool.PIT to parsePitXml(trimmed)
-            trimmed.startsWith("{") -> MutationTool.STRYKER to parseStrykerJson(trimmed)
-            else -> MutationTool.GO_MUTESTING to parseGoMutesting(trimmed)
-        }
+        val (tool, records) =
+            when {
+                trimmed.startsWith("<") -> MutationTool.PIT to PitXmlParser.parse(trimmed)
+                trimmed.startsWith("{") -> MutationTool.STRYKER to StrykerJsonParser.parse(trimmed)
+                else -> MutationTool.GO_MUTESTING to GoMutestingParser.parse(trimmed)
+            }
         return buildAnalysis(tool, records, reportName, threshold)
     }
 
-    private fun parsePitXml(xml: String): List<MutantRecord> {
-        if (!xml.contains("<mutations") || !xml.contains("</mutations>")) {
-            throw UsageException("CORRUPT_PIT_XML", "Invalid or truncated PIT XML report")
+    private fun requireThreshold(threshold: Int) {
+        if (threshold !in MIN_THRESHOLD..MAX_THRESHOLD) {
+            usageError("INVALID_THRESHOLD", "Threshold must be between 0 and 100, got: $threshold")
         }
-        val matches = pitMutationBlockRegex.findAll(xml).toList()
-        if (matches.isEmpty()) {
-            throw UsageException("CORRUPT_PIT_XML", "PIT XML report contains no valid <mutation> entries")
-        }
-        return matches.map { match ->
-            val attrs = xmlAttrRegex.findAll(match.groupValues[1]).associate {
-                it.groupValues[1] to it.groupValues[2]
-            }
-            val body = match.groupValues[2]
-            val statusRaw = attrs["status"] ?: throw UsageException("CORRUPT_PIT_XML", "Missing status attribute in PIT mutation")
-            val sourceFile = extractXmlTag(body, "sourceFile")
-            val mutatedMethod = extractXmlTag(body, "mutatedMethod").ifEmpty { "unknown" }
-            val lineNumber = extractXmlTag(body, "lineNumber").toIntOrNull()
-                ?: throw UsageException("CORRUPT_PIT_XML", "Invalid or missing lineNumber in PIT XML")
-            val mutator = extractXmlTag(body, "mutator")
-            if (sourceFile.isEmpty() || mutator.isEmpty()) {
-                throw UsageException("CORRUPT_PIT_XML", "Missing sourceFile or mutator in PIT XML")
-            }
-            val description = extractXmlTag(body, "description")
-            val status = when (statusRaw.uppercase()) {
-                "KILLED", "TIMED_OUT", "MEMORY_ERROR" -> MutantStatus.KILLED
-                "NO_COVERAGE" -> MutantStatus.NO_COVERAGE
-                "SURVIVED", "NON_VIABLE", "RUN_ERROR" -> MutantStatus.SURVIVED
-                else -> throw UsageException("CORRUPT_PIT_XML", "Unknown PIT status: $statusRaw")
-            }
-            MutantRecord(
-                file = sourceFile,
-                line = lineNumber,
-                mutator = mutator,
-                method = mutatedMethod,
-                status = status,
-                description = description,
-                equivalentCandidate = isEquivalentCandidate(mutator, mutatedMethod, description),
-            )
-        }
-    }
-
-    private fun extractXmlTag(
-        body: String,
-        tag: String,
-    ): String {
-        val regex = Regex("""<$tag>(.*?)</$tag>""", RegexOption.DOT_MATCHES_ALL)
-        return regex.find(body)?.groupValues?.get(1)?.trim() ?: ""
-    }
-
-    private fun parseStrykerJson(json: String): List<MutantRecord> {
-        if (!json.contains("\"files\"") || !json.endsWith("}")) {
-            throw UsageException("CORRUPT_STRYKER_JSON", "Invalid or truncated Stryker.NET JSON report")
-        }
-        val fileMatches = strykerFileBlockRegex.findAll(json).toList()
-        if (fileMatches.isEmpty()) {
-            throw UsageException("CORRUPT_STRYKER_JSON", "Stryker.NET JSON report contains no valid file mutant blocks")
-        }
-        val records = mutableListOf<MutantRecord>()
-        for (fileMatch in fileMatches) {
-            val filePath = fileMatch.groupValues[1]
-            val mutantsBlock = fileMatch.groupValues[2]
-            val mutantObjects = strykerMutantObjectRegex.findAll(mutantsBlock).toList()
-            if (mutantObjects.isEmpty()) {
-                throw UsageException("CORRUPT_STRYKER_JSON", "No mutants parsed for file $filePath")
-            }
-            for (obj in mutantObjects) {
-                val rawObj = obj.value
-                val mutatorName = obj.groupValues[1]
-                val statusStr = strykerStatusRegex.find(rawObj)?.groupValues?.get(1)
-                    ?: throw UsageException("CORRUPT_STRYKER_JSON", "Missing status in Stryker mutant")
-                val line = strykerLineRegex.find(rawObj)?.groupValues?.get(1)?.toIntOrNull()
-                    ?: throw UsageException("CORRUPT_STRYKER_JSON", "Missing line number in Stryker mutant")
-                val description = strykerDescriptionRegex.find(rawObj)?.groupValues?.get(1)
-                    ?: strykerReplacementRegex.find(rawObj)?.groupValues?.get(1)
-                    ?: mutatorName
-                val status = when (statusStr.lowercase()) {
-                    "killed", "timeout" -> MutantStatus.KILLED
-                    "nocoverage" -> MutantStatus.NO_COVERAGE
-                    "survived" -> MutantStatus.SURVIVED
-                    else -> throw UsageException("CORRUPT_STRYKER_JSON", "Unknown Stryker mutant status: $statusStr")
-                }
-                records += MutantRecord(
-                    file = filePath,
-                    line = line,
-                    mutator = mutatorName,
-                    method = mutatorName,
-                    status = status,
-                    description = description,
-                    equivalentCandidate = isEquivalentCandidate(mutatorName, mutatorName, description),
-                )
-            }
-        }
-        return records
-    }
-
-    private fun parseGoMutesting(text: String): List<MutantRecord> {
-        val records = mutableListOf<MutantRecord>()
-        for (rawLine in text.lines()) {
-            val line = rawLine.trim()
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue
-            }
-            val match = goMutestingLineRegex.find(line) ?: continue
-            val outcome = match.groupValues[1]
-            val mutator = match.groupValues[2]
-            val file = match.groupValues[3]
-            val lineNo = match.groupValues[4].toIntOrNull()
-                ?: throw UsageException("CORRUPT_GO_MUTESTING", "Invalid line number in go-mutesting output")
-            val detail = match.groupValues[5].ifEmpty { mutator }
-            val status = when (outcome) {
-                "PASS" -> MutantStatus.KILLED
-                "FAIL" -> MutantStatus.SURVIVED
-                "SKIP" -> MutantStatus.NO_COVERAGE
-                else -> MutantStatus.SURVIVED
-            }
-            records += MutantRecord(
-                file = file,
-                line = lineNo,
-                mutator = mutator,
-                method = detail,
-                status = status,
-                description = detail,
-                equivalentCandidate = isEquivalentCandidate(mutator, detail, detail),
-            )
-        }
-        if (records.isEmpty()) {
-            throw UsageException("CORRUPT_REPORT", "Unrecognized or corrupt mutation report format")
-        }
-        return records
     }
 
     private fun buildAnalysis(
@@ -224,111 +76,92 @@ public object MutantsAnalyzer {
     ): MutationAnalysisResult {
         val total = records.size
         val killed = records.count { it.status == MutantStatus.KILLED }
-        val survived = records.count { it.status == MutantStatus.SURVIVED }
-        val noCoverage = records.count { it.status == MutantStatus.NO_COVERAGE }
         val score = if (total == 0) PERCENT_SCALE else (killed * PERCENT_SCALE) / total
-        val findings = mutableListOf<Finding>()
-        for (record in records) {
-            when (record.status) {
-                MutantStatus.KILLED -> Unit
-                MutantStatus.NO_COVERAGE -> {
-                    findings += Finding(
-                        ruleId = RuleId.R08,
-                        severity = RuleId.R08.defaultSeverity,
-                        file = record.file,
-                        line = record.line,
-                        symbol = record.method,
-                        message = "Mutant '${shortMutator(record.mutator)}' in '${record.method}' has no test coverage.",
-                    )
-                }
-                MutantStatus.SURVIVED -> {
-                    if (record.equivalentCandidate) {
-                        findings += Finding(
-                            ruleId = RuleId.R10,
-                            severity = RuleId.R10.defaultSeverity,
-                            file = record.file,
-                            line = record.line,
-                            symbol = record.method,
-                            message = "Candidate equivalent mutant '${shortMutator(record.mutator)}' in '${record.method}' (${record.description}): review and document, never discard silently.",
-                        )
-                    }
-                    if (isBoundaryMutator(record.mutator)) {
-                        findings += Finding(
-                            ruleId = RuleId.R06,
-                            severity = RuleId.R06.defaultSeverity,
-                            file = record.file,
-                            line = record.line,
-                            symbol = record.method,
-                            message = "Surviving conditional boundary mutant '${shortMutator(record.mutator)}' in '${record.method}'.",
-                        )
-                    } else if (isReturnValueMutator(record.mutator)) {
-                        findings += Finding(
-                            ruleId = RuleId.R07,
-                            severity = RuleId.R07.defaultSeverity,
-                            file = record.file,
-                            line = record.line,
-                            symbol = record.method,
-                            message = "Surviving return value mutant '${shortMutator(record.mutator)}' in '${record.method}'.",
-                        )
-                    }
-                }
-            }
-        }
+        val findings = records.flatMap { findingsFor(it) }.toMutableList()
         if (score < threshold) {
-            findings += Finding(
-                ruleId = RuleId.R09,
-                severity = RuleId.R09.defaultSeverity,
-                file = reportName,
-                line = 1,
-                symbol = "mutationScore",
-                message = "Mutation score $score% ($killed/$total) is below threshold $threshold%.",
-            )
+            findings +=
+                Finding(
+                    ruleId = RuleId.R09,
+                    severity = RuleId.R09.defaultSeverity,
+                    file = reportName,
+                    line = 1,
+                    symbol = "mutationScore",
+                    message = "Mutation score $score% ($killed/$total) is below threshold $threshold%.",
+                )
         }
         return MutationAnalysisResult(
             tool = tool,
             totalMutants = total,
             killedMutants = killed,
-            survivedMutants = survived,
-            noCoverageMutants = noCoverage,
+            survivedMutants = records.count { it.status == MutantStatus.SURVIVED },
+            noCoverageMutants = records.count { it.status == MutantStatus.NO_COVERAGE },
             scorePercent = score,
             threshold = threshold,
             findings = findings.sorted(),
         )
     }
 
-    private fun isBoundaryMutator(mutator: String): Boolean {
-        val lower = mutator.lowercase()
-        return lower.contains("conditionalsboundary") ||
-            lower.contains("boundary") ||
-            lower.contains("equality operator") ||
-            lower.contains("branch/condition")
+    private fun findingsFor(record: MutantRecord): List<Finding> {
+        val name = shortMutator(record.mutator)
+        return when (record.status) {
+            MutantStatus.KILLED -> {
+                emptyList()
+            }
+
+            MutantStatus.NO_COVERAGE -> {
+                listOf(
+                    recordFinding(RuleId.R08, record, "Mutant '$name' in '${record.method}' has no test coverage."),
+                )
+            }
+
+            MutantStatus.SURVIVED -> {
+                survivedFindings(record, name)
+            }
+        }
     }
 
-    private fun isReturnValueMutator(mutator: String): Boolean {
-        val lower = mutator.lowercase()
-        return lower.contains("returnvals") ||
-            lower.contains("returnvalue") ||
-            lower.contains("emptymethods") ||
-            lower.contains("booleanreturn") ||
-            lower.contains("nullreturn") ||
-            lower.contains("primitivereturn") ||
-            lower.contains("return")
+    private fun survivedFindings(
+        record: MutantRecord,
+        name: String,
+    ): List<Finding> {
+        val findings = mutableListOf<Finding>()
+        if (record.equivalentCandidate) {
+            findings +=
+                recordFinding(
+                    RuleId.R10,
+                    record,
+                    "Candidate equivalent mutant '$name' in '${record.method}' " +
+                        "(${record.description}): review and document, never discard silently.",
+                )
+        }
+        val lower = record.mutator.lowercase()
+        if (BOUNDARY_MARKERS.any { lower.contains(it) }) {
+            findings +=
+                recordFinding(
+                    RuleId.R06,
+                    record,
+                    "Surviving conditional boundary mutant '$name' in '${record.method}'.",
+                )
+        } else if (lower.contains("return") || lower.contains("emptymethods")) {
+            findings +=
+                recordFinding(RuleId.R07, record, "Surviving return value mutant '$name' in '${record.method}'.")
+        }
+        return findings
     }
 
-    private fun isEquivalentCandidate(
-        mutator: String,
-        method: String,
-        description: String,
-    ): Boolean {
-        val combined = "$mutator $method $description".lowercase()
-        return combined.contains("equivalent") ||
-            combined.contains("hashcode") ||
-            combined.contains("tostring") ||
-            combined.contains("logging") ||
-            combined.contains("logger") ||
-            combined.contains("capacity")
-    }
+    private fun recordFinding(
+        rule: RuleId,
+        record: MutantRecord,
+        message: String,
+    ): Finding =
+        Finding(
+            ruleId = rule,
+            severity = rule.defaultSeverity,
+            file = record.file,
+            line = record.line,
+            symbol = record.method,
+            message = message,
+        )
 
-    private fun shortMutator(mutator: String): String =
-        mutator.substringAfterLast('.')
+    private fun shortMutator(mutator: String): String = mutator.substringAfterLast('.')
 }
