@@ -1,6 +1,8 @@
 ---
 name: property-mutation-testing
 description: "Guide property-based testing (jqwik, rapid, FsCheck) and mutation testing (PIT, Stryker.NET, go-mutesting): derive properties, configure tools and triage surviving mutants. Use to strengthen weak tests."
+metadata:
+  version: "1.0.0"
 ---
 
 # Property & Mutation Testing Skill (Lite)
@@ -13,6 +15,14 @@ Use this skill when example-based unit tests miss edge cases or high line covera
 - "Do my tests actually catch bugs?" or "set up mutation testing".
 - "PIT mutants are surviving" or "triage surviving mutants".
 - "Configure Stryker.NET or go-mutesting".
+
+## When NOT to use
+
+- Code with no tests at all: start with characterization-tests or go-test-craft, then strengthen with properties and mutants.
+- Spotting obviously empty or tautological tests: ai-test-reviewer finds those faster without running any tool.
+- Flaky failures caused by timing or shared state: use flaky-test-triage.
+- Very slow suites where a full mutation run is unaffordable: scope it to the changed modules first, or skip mutation testing for that change.
+- Frameworks outside jqwik, rapid, FsCheck, PIT, Stryker.NET and go-mutesting: the guidance and the survivor script target those tools.
 
 ## Agent Workflow
 
